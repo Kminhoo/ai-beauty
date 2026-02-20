@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import Naver from "next-auth/providers/naver";
 import Kakao from "next-auth/providers/kakao";
+import { getInternalApiHeaders } from "@/shared/server/internal-api";
 
 type ProviderId = "google" | "naver" | "kakao";
 
@@ -84,6 +85,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            ...getInternalApiHeaders(),
           },
           body: JSON.stringify({
             provider,

@@ -5,6 +5,7 @@ import type { LiteSimulationReport } from "../types";
 export type IntensityByCategory = typeof INITIAL_INTENSITY_BY_CATEGORY;
 
 export type SimulatorEditorSlice = {
+  ownerUserId: string | null;
   selectedCategory: ProcedureCategoryId;
   intensityByCategory: IntensityByCategory;
   imageDataUrl: string | null;
@@ -16,6 +17,7 @@ export type SimulatorEditorSlice = {
   setIntensityByCategory: (category: ProcedureCategoryId, value: number) => void;
   setUploadedImage: (payload: { imageDataUrl: string; fileName: string }) => void;
   clearUploadedImage: () => void;
+  setOwnerUserId: (ownerUserId: string | null) => void;
   setHasFace: (hasFace: boolean) => void;
   setProcedurePoints: (points: ProcedurePoints) => void;
   setAnalysisError: (error: string | null) => void;

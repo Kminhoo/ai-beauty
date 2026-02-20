@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { ApiError, fal } from "@fal-ai/client";
 import { auth } from "@/auth";
+import { parseAndValidateDataUrl } from "@/shared/server/image-guard";
+import { checkRateLimit, clientKeyFromRequest } from "@/shared/server/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -71,6 +73,8 @@ type SimulateRequestBody = {
   maskPoints?: MaskPoint[];
 };
 
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
 function buildPrompt(procedure: ProcedureId, intensity: number, maskPoints: MaskPoint[]): string {
   const procedureText = PROCEDURE_PROMPT[procedure];
   const regionText = PROCEDURE_REGION_PROMPT[procedure];
@@ -109,20 +113,14 @@ function mapIntensityToSteps(intensity: number): number {
   return Math.round(28 + (intensity / 100) * 12);
 }
 
-function dataUrlToBlob(dataUrl: string): Blob {
-  const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
-  if (!match) {
-    throw new Error("유효한 base64 data URL 형식이 아닙니다.");
-  }
-
-  const mimeType = match[1];
-  const base64 = match[2];
+function base64ToBlob(mimeType: string, base64: string): Blob {
   const bytes = Buffer.from(base64, "base64");
   return new Blob([bytes], { type: mimeType });
 }
 
 export async function POST(request: Request) {
   const session = await auth();
+  const userId = session?.user?.id;
   if (!session?.user) {
     return NextResponse.json(
       { error: "AI 이미지 생성은 로그인 후 이용할 수 있습니다." },
@@ -134,6 +132,17 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "서버에 FAL_KEY가 설정되지 않았습니다. .env.local에 FAL_KEY를 추가해주세요." },
       { status: 500 }
+    );
+  }
+
+  const limit = checkRateLimit(clientKeyFromRequest(request, userId), {
+    limit: 8,
+    windowMs: 60_000,
+  });
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요." },
+      { status: 429 },
     );
   }
 
@@ -173,6 +182,19 @@ export async function POST(request: Request) {
       credentials: process.env.FAL_KEY,
     });
 
+    const sourceImage = parseAndValidateDataUrl(imageBase64, {
+      maxBytes: MAX_IMAGE_BYTES,
+    });
+    const sourceMask = parseAndValidateDataUrl(maskBase64, {
+      maxBytes: MAX_IMAGE_BYTES,
+    });
+    if (!sourceImage || !sourceMask) {
+      return NextResponse.json(
+        { error: "지원하지 않는 이미지 형식입니다. jpeg/png/webp만 허용됩니다." },
+        { status: 400 },
+      );
+    }
+
     const prompt = buildPrompt(selectedProcedure, intensity, maskPoints);
     const strength = mapIntensityToStrength(intensity);
     const guidanceScale = mapIntensityToGuidance(intensity);
@@ -180,8 +202,8 @@ export async function POST(request: Request) {
 
     const result = await fal.subscribe("fal-ai/fast-sdxl/inpainting", {
       input: {
-        image_url: dataUrlToBlob(imageBase64),
-        mask_url: dataUrlToBlob(maskBase64),
+        image_url: base64ToBlob(sourceImage.mimeType, sourceImage.data),
+        mask_url: base64ToBlob(sourceMask.mimeType, sourceMask.data),
         prompt,
         negative_prompt: NEGATIVE_PROMPT,
         num_images: 1,
@@ -210,6 +232,10 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
+    if (error instanceof Error && error.message.includes("이미지 용량 제한")) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
     if (error instanceof ApiError) {
       if (error.status === 403) {
         return NextResponse.json(
@@ -218,8 +244,6 @@ export async function POST(request: Request) {
               "FAL API 권한이 없습니다(403 Forbidden). FAL_KEY 유효성/권한, 그리고 모델 접근 권한(fal-ai/fast-sdxl/inpainting)을 확인해주세요.",
             code: "FAL_FORBIDDEN",
             status: error.status,
-            requestId: error.requestId || undefined,
-            details: error.body ?? undefined,
           },
           { status: 403 }
         );
@@ -227,19 +251,17 @@ export async function POST(request: Request) {
 
       return NextResponse.json(
         {
-          error: `FAL API 요청 실패 (${error.status})`,
+          error: "이미지 생성 요청이 실패했습니다. 잠시 후 다시 시도해주세요.",
           code: "FAL_API_ERROR",
-          status: error.status,
-          requestId: error.requestId || undefined,
-          details: error.body ?? undefined,
         },
         { status: error.status >= 400 && error.status < 600 ? error.status : 502 }
       );
     }
 
+    console.error("[simulate] failed", error);
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "시뮬레이션 생성 중 오류가 발생했습니다.",
+        error: "시뮬레이션 생성 중 오류가 발생했습니다.",
       },
       { status: 500 }
     );

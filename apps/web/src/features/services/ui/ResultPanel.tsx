@@ -14,6 +14,7 @@ type ResultPanelProps = {
   latestReport: LiteSimulationReport | null;
   onDownloadStory: () => void;
   onDownloadReport: () => void;
+  onPreviewReport: () => void;
 };
 
 export function ResultPanel({
@@ -25,6 +26,7 @@ export function ResultPanel({
   latestReport,
   onDownloadStory,
   onDownloadReport,
+  onPreviewReport,
 }: ResultPanelProps) {
   const [view, setView] = useState<"before" | "after">("before");
   if (!previewUrl) return null;
@@ -35,7 +37,7 @@ export function ResultPanel({
   return (
     <Card className="glass-card rounded-[1.4rem]">
       <CardContent className="space-y-3 p-4 sm:p-5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex rounded-full border border-slate-200/80 bg-white/80 p-1">
             <button
               type="button"
@@ -52,7 +54,12 @@ export function ResultPanel({
               결과
             </button>
           </div>
-          <Badge variant="outline" className="border-slate-200 bg-white/80 text-slate-700">Preview</Badge>
+          <Badge
+            variant="outline"
+            className="shrink-0 px-3 py-1.5 text-[11px] leading-[1.25] border-slate-200 bg-white/80 text-slate-700"
+          >
+            Preview
+          </Badge>
         </div>
 
         <div className="glass-pane relative h-[360px] overflow-hidden rounded-3xl bg-slate-100/70">
@@ -98,7 +105,20 @@ export function ResultPanel({
               상담용 PDF 저장
             </Button>
           </div>
-        ) : null}
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button
+              type="button"
+              onClick={onPreviewReport}
+              className="h-10 rounded-xl bg-slate-800 text-xs text-white hover:bg-slate-700"
+            >
+              샘플 상담용 PDF 미리보기
+            </Button>
+            <p className="inline-flex items-center rounded-xl border border-slate-200 bg-white/80 px-3 text-xs text-slate-600">
+              API 호출 없이 현재 분석 데이터로 문서 형식을 미리 확인합니다.
+            </p>
+          </div>
+        )}
 
         {generatedImageUrl ? <p className="text-xs text-slate-500">인스타그램 스토리 1080x1920(9:16) 저장 지원</p> : null}
         {generatedImageUrl ? <p className="text-xs text-slate-500">AI 결과 생성 후에만 상담용 PDF를 저장할 수 있습니다. (인쇄 창에서 PDF로 저장)</p> : null}

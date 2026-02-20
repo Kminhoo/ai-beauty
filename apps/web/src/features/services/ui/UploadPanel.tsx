@@ -99,12 +99,29 @@ export function UploadPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary" className="bg-slate-100 text-slate-700">
+          <Badge
+            variant="secondary"
+            className="shrink-0 px-3 py-1.5 text-[11px] leading-[1.25] bg-slate-100 text-slate-700"
+          >
             {statusLabel}
           </Badge>
           {analysisError ? (
-            <span className="text-sm text-slate-700">{analysisError}</span>
+            <span className="break-words text-sm text-slate-700">
+              {analysisError}
+            </span>
           ) : null}
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/80 bg-white/85 p-3">
+          <p className="text-xs font-semibold tracking-tight text-slate-900">
+            AI 분석 정확도를 높이는 업로드 가이드
+          </p>
+          <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-slate-600">
+            <li>정면을 바라보는 단독 얼굴 사진(1인) 사용</li>
+            <li>마스크/손/머리카락으로 얼굴 윤곽 가림 최소화</li>
+            <li>밝고 균일한 조명, 과한 필터/보정 앱 사용 지양</li>
+            <li>고개 기울임이 적은 원본 비율 이미지 권장</li>
+          </ul>
         </div>
       </CardContent>
     </Card>

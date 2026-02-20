@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import { createEditorSlice } from "./editorSlice";
 import { createResultSlice } from "./resultSlice";
 import type { SimulatorStoreState } from "./types";
@@ -14,7 +14,9 @@ export const useServicesSimulatorStore = create<SimulatorStoreState>()(
     }),
     {
       name: "services-simulator-store-v1",
+      storage: createJSONStorage(() => sessionStorage),
       partialize: (state) => ({
+        ownerUserId: state.ownerUserId,
         selectedCategory: state.selectedCategory,
         intensityByCategory: state.intensityByCategory,
         imageDataUrl: state.imageDataUrl,

@@ -1,12 +1,33 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { SocialLoginPanel } from "@/widgets/auth/ui/SocialLoginPanel";
+import { buildPageMetadata } from "@/shared/seo";
 
-export default async function LoginPage() {
+export const metadata: Metadata = buildPageMetadata({
+  title: "로그인 / 회원가입",
+  description: "Google, Naver, Kakao 소셜 계정으로 AuraLab에 로그인할 수 있습니다.",
+  path: "/login",
+  noIndex: true,
+});
+
+type LoginPageProps = {
+  searchParams?: {
+    callbackUrl?: string;
+  };
+};
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
   const session = await auth();
+  const callbackUrl =
+    typeof searchParams?.callbackUrl === "string" &&
+    searchParams.callbackUrl.startsWith("/")
+      ? searchParams.callbackUrl
+      : "/services";
+
   if (session?.user) {
-    redirect("/services");
+    redirect(callbackUrl);
   }
 
   return (
@@ -34,7 +55,7 @@ export default async function LoginPage() {
           </p>
         </div>
 
-        <SocialLoginPanel />
+        <SocialLoginPanel callbackUrl={callbackUrl} />
       </section>
     </main>
   );

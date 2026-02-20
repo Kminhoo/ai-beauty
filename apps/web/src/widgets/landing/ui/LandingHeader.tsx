@@ -61,12 +61,32 @@ export function LandingHeader() {
         </Link>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <Link
-            href="/services"
-            className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-white/70 md:inline-flex"
-          >
-            AI 성형
-          </Link>
+          <nav className="hidden items-center gap-1 md:flex">
+            <Link
+              href="/services"
+              className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-white/70"
+            >
+              AI 성형
+            </Link>
+            <Link
+              href="/skin-ingredient"
+              className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-white/70"
+            >
+              피부 성분
+            </Link>
+            <Link
+              href="/product-match"
+              className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-white/70"
+            >
+              제품 매칭
+            </Link>
+            <Link
+              href="/recovery-check"
+              className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-white/70"
+            >
+              회복 체크
+            </Link>
+          </nav>
 
           {isLoggedIn ? (
             <>
@@ -132,6 +152,27 @@ export function LandingHeader() {
                       AI 성형
                     </Link>
                     <Link
+                      href="/skin-ingredient"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="block px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                    >
+                      피부 성분
+                    </Link>
+                    <Link
+                      href="/product-match"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="block px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                    >
+                      제품 매칭
+                    </Link>
+                    <Link
+                      href="/recovery-check"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="block px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                    >
+                      회복 체크
+                    </Link>
+                    <Link
                       href="/mypage"
                       onClick={() => setIsMobileMenuOpen(false)}
                       className="block px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
@@ -153,10 +194,62 @@ export function LandingHeader() {
             <>
               <Link
                 href="/login"
-                className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+                className="hidden h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 md:inline-flex"
               >
                 로그인 / 회원가입
               </Link>
+
+              <div className="relative md:hidden" ref={mobileMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700"
+                  aria-haspopup="menu"
+                  aria-expanded={isMobileMenuOpen}
+                  aria-label="모바일 메뉴 열기"
+                >
+                  {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+                </button>
+                {isMobileMenuOpen ? (
+                  <div className="absolute right-0 top-12 z-20 min-w-[170px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+                    <Link
+                      href="/services"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="block px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                    >
+                      AI 성형
+                    </Link>
+                    <Link
+                      href="/skin-ingredient"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="block px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                    >
+                      피부 성분
+                    </Link>
+                    <Link
+                      href="/product-match"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="block px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                    >
+                      제품 매칭
+                    </Link>
+                    <Link
+                      href="/recovery-check"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="block px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                    >
+                      회복 체크
+                    </Link>
+                    <Link
+                      href="/login"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="block px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                    >
+                      로그인 / 회원가입
+                    </Link>
+                  </div>
+                ) : null}
+              </div>
             </>
           )}
         </div>

@@ -30,7 +30,7 @@ const providers = [
   },
 ] as const;
 
-export function SocialLoginPanel() {
+export function SocialLoginPanel({ callbackUrl = "/services" }: { callbackUrl?: string }) {
   const [pendingProvider, setPendingProvider] = useState<string | null>(null);
 
   return (
@@ -43,7 +43,7 @@ export function SocialLoginPanel() {
           onClick={() => {
             setPendingProvider(provider.id);
             void signIn(provider.id, {
-              callbackUrl: "/services",
+              callbackUrl,
             }).finally(() => setPendingProvider(null));
           }}
           className={`group inline-flex h-12 w-full items-center justify-between rounded-2xl border px-4 text-sm font-semibold text-slate-800 shadow-[0_20px_40px_-32px_rgba(15,23,42,0.45)] transition-all duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.995] disabled:cursor-not-allowed disabled:opacity-70 ${provider.buttonClassName}`}

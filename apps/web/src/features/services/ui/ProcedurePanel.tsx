@@ -88,13 +88,13 @@ export function ProcedurePanel({
         </div>
 
         <div className="glass-pane rounded-2xl p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-slate-900">
+          <div className="flex items-center justify-between gap-3">
+            <p className="min-w-0 truncate text-sm font-semibold text-slate-900">
               {selected?.name ?? selectedLabel} 강도
             </p>
             <Badge
               variant="outline"
-              className="border-slate-200 bg-white/80 text-slate-700"
+              className="min-w-[2.5rem] justify-center border-slate-200 bg-white/80 text-slate-700"
             >
               {selectedIntensity}
             </Badge>

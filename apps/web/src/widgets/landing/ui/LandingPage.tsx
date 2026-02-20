@@ -8,47 +8,75 @@ import {
   Sparkles,
   Camera,
   Wand2,
-  History,
+  Activity,
   ShieldCheck,
   Zap,
   ChevronRight,
   CheckCircle2,
   ArrowRight,
+  FlaskConical,
+  Barcode,
+  HeartPulse,
 } from "lucide-react";
 
-/** 보강된 핵심 기능 데이터 (아이콘 추가) */
 const features = [
   {
     icon: <Camera className="h-6 w-6 text-rose-500" />,
-    title: "실시간 얼굴 분석",
+    title: "AI 성형 시뮬레이션",
     description:
-      "업로드 후 브라우저에서 얼굴 랜드마크를 추출해 시술 부위를 정밀하게 인식합니다.",
+      "얼굴 랜드마크 기반으로 시술/성형 결과를 생성하고 비교 리포트를 제공합니다.",
   },
   {
-    icon: <Wand2 className="h-6 w-6 text-fuchsia-500" />,
-    title: "정밀 시뮬레이션",
+    icon: <HeartPulse className="h-6 w-6 text-fuchsia-500" />,
+    title: "회복 체크",
     description:
-      "고도화된 AI 마스킹 기술로 주변 피부 왜곡 없이 시술 부위만 자연스럽게 변경합니다.",
+      "부기·멍·통증·경과시간 입력으로 회복 경과 가능성과 주의 신호를 빠르게 분류합니다.",
   },
   {
-    icon: <Zap className="h-6 w-6 text-amber-500" />,
-    title: "초고속 렌더링",
+    icon: <FlaskConical className="h-6 w-6 text-amber-500" />,
+    title: "피부 성분 처방",
     description:
-      "AI 생성 파이프라인 최적화를 통해 짧은 대기 시간으로 결과를 제공합니다.",
+      "피부 사진과 민감도/알러지 정보를 분석해 추천 성분과 회피 성분, 루틴을 제안합니다.",
   },
   {
-    icon: <History className="h-6 w-6 text-indigo-500" />,
-    title: "상담용 데이터 저장",
+    icon: <Barcode className="h-6 w-6 text-indigo-500" />,
+    title: "제품 매칭 점수",
     description:
-      "인스타그램 스토리 및 전문 상담용 규격으로 저장하여 병원 상담 시 바로 활용 가능합니다.",
+      "바코드 또는 제품명 입력으로 내 피부 데이터 기반 적합도 점수와 사용 가이드를 제공합니다.",
   },
 ] as const;
 
-/** 베타 단계용 상태 지표 */
 const betaHighlights = [
   { label: "서비스 단계", value: "Closed Beta" },
-  { label: "현재 지원", value: "시술/성형 12종" },
+  { label: "현재 워크플로우", value: "4개 AI 기능" },
   { label: "지원 환경", value: "모바일 · 데스크톱" },
+] as const;
+
+const lineup = [
+  {
+    icon: <Wand2 className="h-5 w-5 text-rose-500" />,
+    title: "AI 성형 시뮬레이션",
+    description: "시술/성형 항목 선택 후 결과 비교 및 상담용 리포트 다운로드",
+    href: "/services",
+  },
+  {
+    icon: <Activity className="h-5 w-5 text-fuchsia-500" />,
+    title: "회복 체크",
+    description: "시술 후 증상 입력으로 회복 경과/주의 신호 분류",
+    href: "/recovery-check",
+  },
+  {
+    icon: <FlaskConical className="h-5 w-5 text-amber-500" />,
+    title: "피부 성분 처방",
+    description: "피부 분석 기반 추천 성분·회피 성분·AM/PM 루틴 제안",
+    href: "/skin-ingredient",
+  },
+  {
+    icon: <Barcode className="h-5 w-5 text-indigo-500" />,
+    title: "제품 매칭 점수",
+    description: "내 피부 데이터와 화장품 성분의 매칭 점수 및 사용 가이드 제공",
+    href: "/product-match",
+  },
 ] as const;
 
 const faqs = [
@@ -60,7 +88,7 @@ const faqs = [
   {
     question: "내 사진이 AI 학습에 사용되나요?",
     answer:
-      "업로드한 이미지와 생성 데이터는 서비스 운영 및 품질 개선 목적으로 처리될 수 있습니다. 자세한 내용은 개인정보처리방침을 확인해주세요.",
+      "업로드한 이미지와 생성 데이터는 서비스 운영 및 품질 개선 목적으로 처리될 수 있습니다.",
   },
   {
     question: "모바일에서도 고해상도로 보이나요?",
@@ -95,17 +123,14 @@ export function LandingPage() {
                 AuraLab AI Premium Beta
               </Badge>
               <h1 className="text-4xl font-black leading-[1.15] tracking-tighter text-slate-950 sm:text-6xl">
-                시술 전,{" "}
-                <span className="bg-gradient-to-r from-rose-500 to-fuchsia-600 bg-clip-text text-transparent">
-                  내 얼굴로
-                </span>{" "}
+                얼굴 분석부터 시뮬레이션,
                 <br />
-                먼저 확인하는 AI 뷰티
+                회복/성분/제품 매칭까지
               </h1>
               <p className="max-w-xl text-base font-medium leading-relaxed text-slate-600 sm:text-xl">
-                막연한 상상이 아닌 정밀한 데이터로 확인하세요. AI가 당신의
-                골격과 비율을 분석해 가장 자연스러운 시술 결과를 미리
-                보여줍니다.
+                AuraLab은 AI 성형 시뮬레이션을 시작으로 회복 체크, 피부 성분
+                처방, 제품 매칭 점수까지 연결해 뷰티 의사결정을 한 곳에서
+                돕습니다.
               </p>
               <div className="flex flex-wrap gap-4">
                 <Link
@@ -116,10 +141,10 @@ export function LandingPage() {
                   <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
                 </Link>
                 <Link
-                  href="#how-it-works"
+                  href="#lineup"
                   className="flex h-14 items-center rounded-2xl border-2 border-rose-100 bg-white/60 px-8 text-lg font-bold text-rose-900 transition-all hover:bg-white"
                 >
-                  사용 흐름 보기
+                  전체 기능 보기
                 </Link>
               </div>
 
@@ -199,6 +224,36 @@ export function LandingPage() {
           </div>
         </section>
 
+        <section id="lineup" className="mt-24 space-y-8">
+          <div className="text-center">
+            <h2 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+              AuraLab 서비스 라인업
+            </h2>
+            <p className="mt-4 text-slate-500">
+              필요한 기능부터 바로 시작하고, 결과를 다음 단계로 연결할 수 있습니다.
+            </p>
+          </div>
+          <div className="grid gap-5 md:grid-cols-2">
+            {lineup.map((item) => (
+              <Link
+                key={item.title}
+                href={item.href}
+                className="group rounded-[1.6rem] border border-white/70 bg-white/70 p-5 shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg"
+              >
+                <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm">
+                  {item.icon}
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-slate-900">{item.title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600">{item.description}</p>
+                <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-rose-600">
+                  바로 이동
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
         {/* HOW IT WORKS SECTION: 단계별 비주얼화 */}
         <section
           id="how-it-works"
@@ -216,18 +271,23 @@ export function LandingPage() {
             {[
               {
                 step: "01",
-                title: "사진 업로드",
-                desc: "정면 사진 한 장으로 AI 분석을 시작합니다.",
+                title: "데이터 입력",
+                desc: "사진 또는 제품 정보를 업로드해 분석 준비를 완료합니다.",
               },
               {
                 step: "02",
-                title: "정밀 디자인",
-                desc: "원하는 부위와 강도를 자유롭게 조절합니다.",
+                title: "AI 분석 실행",
+                desc: "선택한 기능의 AI 모델이 결과를 생성하거나 분류합니다.",
               },
               {
                 step: "03",
-                title: "데이터 상담",
-                desc: "분석 리포트를 들고 전문가와 상담하세요.",
+                title: "결과 비교/해석",
+                desc: "시각 결과와 핵심 요약을 확인해 의사결정 기준을 정리합니다.",
+              },
+              {
+                step: "04",
+                title: "리포트 활용",
+                desc: "다운로드한 결과를 기반으로 전문가 상담/루틴 설계를 진행합니다.",
               },
             ].map((s, idx) => (
               <div key={s.step} className="relative group">
@@ -240,7 +300,7 @@ export function LandingPage() {
                     {s.desc}
                   </p>
                 </div>
-                {idx < 2 && (
+                {idx < 3 && (
                   <ChevronRight className="absolute -right-6 top-1/2 hidden h-8 w-8 text-white/20 lg:block" />
                 )}
               </div>
@@ -330,13 +390,12 @@ export function LandingPage() {
         <section className="mt-24 overflow-hidden rounded-[3rem] bg-gradient-to-br from-rose-500 to-fuchsia-600 p-8 text-center text-white shadow-2xl shadow-rose-200 sm:p-16">
           <div className="relative z-10">
             <h2 className="text-3xl font-black tracking-tight sm:text-5xl">
-              가장 아름다운 &#39;나`&#39;를 <br />
+              가장 아름다운 &#39;나&#39;를 <br />
               데이터로 발견하세요
             </h2>
             <p className="mx-auto mt-6 max-w-xl text-lg font-bold text-white/80">
-              베타 버전에서 얼굴 기반 시뮬레이션을 먼저 경험하고
-              <br className="hidden sm:block" /> 상담 전 의사결정 기준을 더
-              명확히 준비해보세요.
+              시뮬레이션, 회복 체크, 성분 처방, 제품 매칭까지
+              <br className="hidden sm:block" /> 하나의 흐름으로 바로 시작할 수 있습니다.
             </p>
             <Link
               href="/services"

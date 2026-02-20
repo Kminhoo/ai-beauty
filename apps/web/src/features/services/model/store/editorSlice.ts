@@ -8,6 +8,7 @@ export const createEditorSlice: StateCreator<
   [],
   SimulatorEditorSlice
 > = (set) => ({
+  ownerUserId: null,
   selectedCategory: PROCEDURE_CATEGORIES[0].id,
   intensityByCategory: INITIAL_INTENSITY_BY_CATEGORY,
   imageDataUrl: null,
@@ -47,6 +48,7 @@ export const createEditorSlice: StateCreator<
       latestReport: null,
       generateError: null,
     }),
+  setOwnerUserId: (ownerUserId) => set({ ownerUserId }),
   setHasFace: (hasFace) => set({ hasFace }),
   setProcedurePoints: (procedurePoints) => set({ procedurePoints }),
   setAnalysisError: (analysisError) => set({ analysisError }),
