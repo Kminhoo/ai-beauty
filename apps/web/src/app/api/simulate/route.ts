@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ApiError, fal } from "@fal-ai/client";
 import { auth } from "@/auth";
 import { parseAndValidateDataUrl } from "@/shared/server/image-guard";
+import { getInternalApiHeaders } from "@/shared/server/internal-api";
 import { checkRateLimit, clientKeyFromRequest } from "@/shared/server/rate-limit";
 
 export const runtime = "nodejs";
@@ -74,6 +75,7 @@ type SimulateRequestBody = {
 };
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:4000/api";
 
 function buildPrompt(procedure: ProcedureId, intensity: number, maskPoints: MaskPoint[]): string {
   const procedureText = PROCEDURE_PROMPT[procedure];
@@ -218,6 +220,28 @@ export async function POST(request: Request) {
     const imageUrl = result.data.images?.[0]?.url;
     if (!imageUrl) {
       return NextResponse.json({ error: "이미지 생성 결과를 받지 못했습니다." }, { status: 502 });
+    }
+
+    if (userId) {
+      void fetch(`${API_BASE_URL}/analysis-history`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...getInternalApiHeaders(),
+        },
+        body: JSON.stringify({
+          userId,
+          feature: "SIMULATE",
+          title: `${selectedProcedure} 시뮬레이션`,
+          summary: `강도 ${intensity}/100 · 마스크 포인트 ${maskPoints.length}개`,
+          meta: {
+            selectedProcedure,
+            intensity,
+            maskPointCount: maskPoints.length,
+          },
+        }),
+        cache: "no-store",
+      }).catch(() => null);
     }
 
     return NextResponse.json({

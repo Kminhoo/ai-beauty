@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
+import { Button } from "@ai-avatar/ui";
 
 export function LandingHeader() {
   const { data: session, status } = useSession();
@@ -91,10 +92,11 @@ export function LandingHeader() {
           {isLoggedIn ? (
             <>
               <div className="relative hidden md:block" ref={profileMenuRef}>
-                <button
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={() => setIsProfileMenuOpen((prev) => !prev)}
-                  className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white outline-none"
+                  className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white p-0 outline-none"
                   aria-haspopup="menu"
                   aria-expanded={isProfileMenuOpen}
                   aria-label="프로필 메뉴 열기"
@@ -110,7 +112,7 @@ export function LandingHeader() {
                   ) : (
                     <span className="text-sm font-semibold text-slate-700">{fallbackText}</span>
                   )}
-                </button>
+                </Button>
                 {isProfileMenuOpen ? (
                   <div className="absolute right-0 top-12 z-20 min-w-[160px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
                     <Link
@@ -120,28 +122,30 @@ export function LandingHeader() {
                     >
                       마이페이지
                     </Link>
-                    <button
+                    <Button
                       type="button"
                       onClick={() => void signOut({ callbackUrl: "/" })}
-                      className="block w-full px-4 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                      variant="outline"
+                      className="block h-auto w-full rounded-none border-none bg-transparent px-4 py-2 text-left text-sm font-medium text-slate-700 shadow-none transition-colors hover:bg-slate-50"
                     >
                       로그아웃
-                    </button>
+                    </Button>
                   </div>
                 ) : null}
               </div>
 
               <div className="relative md:hidden" ref={mobileMenuRef}>
-                <button
+                <Button
                   type="button"
                   onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700"
+                  variant="outline"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white p-0 text-slate-700"
                   aria-haspopup="menu"
                   aria-expanded={isMobileMenuOpen}
                   aria-label="모바일 메뉴 열기"
                 >
                   {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
-                </button>
+                </Button>
                 {isMobileMenuOpen ? (
                   <div className="absolute right-0 top-12 z-20 min-w-[170px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
                     <Link
@@ -179,13 +183,14 @@ export function LandingHeader() {
                     >
                       마이페이지
                     </Link>
-                    <button
+                    <Button
                       type="button"
                       onClick={() => void signOut({ callbackUrl: "/" })}
-                      className="block w-full px-4 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                      variant="outline"
+                      className="block h-auto w-full rounded-none border-none bg-transparent px-4 py-2 text-left text-sm font-medium text-slate-700 shadow-none transition-colors hover:bg-slate-50"
                     >
                       로그아웃
-                    </button>
+                    </Button>
                   </div>
                 ) : null}
               </div>
@@ -200,16 +205,17 @@ export function LandingHeader() {
               </Link>
 
               <div className="relative md:hidden" ref={mobileMenuRef}>
-                <button
+                <Button
                   type="button"
                   onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700"
+                  variant="outline"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white p-0 text-slate-700"
                   aria-haspopup="menu"
                   aria-expanded={isMobileMenuOpen}
                   aria-label="모바일 메뉴 열기"
                 >
                   {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
-                </button>
+                </Button>
                 {isMobileMenuOpen ? (
                   <div className="absolute right-0 top-12 z-20 min-w-[170px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
                     <Link

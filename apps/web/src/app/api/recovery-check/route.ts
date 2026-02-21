@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { auth } from "@/auth";
 import { parseAndValidateDataUrl } from "@/shared/server/image-guard";
+import { getInternalApiHeaders } from "@/shared/server/internal-api";
 import { checkRateLimit, clientKeyFromRequest } from "@/shared/server/rate-limit";
 
 export const runtime = "nodejs";
@@ -27,6 +28,7 @@ type RecoveryResult = {
 };
 
 const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
+const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:4000/api";
 
 export async function POST(request: Request) {
   const session = await auth();
@@ -157,6 +159,30 @@ export async function POST(request: Request) {
 
     const text = response.text ?? "";
     const parsed = JSON.parse(text) as RecoveryResult;
+
+    if (userId) {
+      void fetch(`${API_BASE_URL}/analysis-history`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...getInternalApiHeaders(),
+        },
+        body: JSON.stringify({
+          userId,
+          feature: "RECOVERY_CHECK",
+          title: `${procedureType} 회복 체크`,
+          summary: `위험도 ${parsed.riskLevel} · 통증 ${Math.max(0, Math.min(10, painScore))}/10`,
+          meta: {
+            procedureType,
+            elapsedTimeText,
+            painScore: Math.max(0, Math.min(10, painScore)),
+            symptomCount: symptoms.length,
+            riskLevel: parsed.riskLevel,
+          },
+        }),
+        cache: "no-store",
+      }).catch(() => null);
+    }
 
     return NextResponse.json({ result: parsed });
   } catch (error) {

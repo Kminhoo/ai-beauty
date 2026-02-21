@@ -5,8 +5,9 @@ import Image from "next/image";
 import { Camera, FlaskConical, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Badge, Button, Card, CardContent, Input } from "@ai-avatar/ui";
+import { Badge, Button, Card, CardContent, Input, Slider } from "@ai-avatar/ui";
 import { StepSection, WorkflowPage } from "@/widgets/shared/ui/WorkflowShell";
+import { escapeHtml, openPrintReportWindow } from "@/shared/client/report-pdf";
 
 type IngredientItem = {
   name: string;
@@ -35,6 +36,7 @@ type SkinResult = {
 };
 
 type SkinDraft = {
+  unknownMode: boolean;
   skinType: string;
   sensitivity: number;
   knownAllergies: string;
@@ -56,6 +58,7 @@ function scoreTone(score: number) {
 export function SkinIngredientPage() {
   const router = useRouter();
   const { status: sessionStatus } = useSession();
+  const [unknownMode, setUnknownMode] = useState(false);
   const [skinType, setSkinType] = useState("");
   const [sensitivity, setSensitivity] = useState(3);
   const [knownAllergies, setKnownAllergies] = useState("");
@@ -73,6 +76,7 @@ export function SkinIngredientPage() {
       const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw) as Partial<SkinDraft>;
+      if (typeof parsed.unknownMode === "boolean") setUnknownMode(parsed.unknownMode);
       if (typeof parsed.skinType === "string") setSkinType(parsed.skinType);
       if (typeof parsed.sensitivity === "number") {
         setSensitivity(Math.max(0, Math.min(10, parsed.sensitivity)));
@@ -91,6 +95,7 @@ export function SkinIngredientPage() {
 
   useEffect(() => {
     const draft: SkinDraft = {
+      unknownMode,
       skinType,
       sensitivity,
       knownAllergies,
@@ -104,7 +109,7 @@ export function SkinIngredientPage() {
     } catch {
       // ignore storage quota errors
     }
-  }, [skinType, sensitivity, knownAllergies, skinConditions, avoidIngredients, concerns, images]);
+  }, [unknownMode, skinType, sensitivity, knownAllergies, skinConditions, avoidIngredients, concerns, images]);
 
   useEffect(() => {
     if (!toast) return;
@@ -183,12 +188,13 @@ export function SkinIngredientPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           images,
-          skinType,
-          sensitivity,
-          knownAllergies,
+          skinType: unknownMode ? "" : skinType,
+          sensitivity: unknownMode ? undefined : sensitivity,
+          knownAllergies: unknownMode ? "" : knownAllergies,
           skinConditions,
-          avoidIngredients,
-          concerns,
+          avoidIngredients: unknownMode ? "" : avoidIngredients,
+          concerns: unknownMode ? "" : concerns,
+          unknownMode,
         }),
       });
 
@@ -215,6 +221,69 @@ export function SkinIngredientPage() {
     }
   };
 
+  const handleDownloadReport = () => {
+    if (!result) return;
+    const dateText = new Date().toLocaleString("ko-KR");
+    const imageHtml =
+      images.length > 0
+        ? `<section class="card">
+            <h2 style="font-size:17px; font-weight:700; margin-bottom:10px;">입력 이미지</h2>
+            <div class="grid">
+              ${images
+                .slice(0, 3)
+                .map((src) => `<img src="${src}" alt="skin input image" />`)
+                .join("")}
+            </div>
+          </section>`
+        : "";
+
+    const html = `
+      <div>
+        <p class="badge">AuraLab Skin Report</p>
+        <h1 class="title" style="margin-top:8px;">피부 성분 분석 리포트</h1>
+        <p class="muted" style="margin-top:6px;">생성 시각: ${escapeHtml(dateText)}</p>
+      </div>
+      <section class="card">
+        <h2 style="font-size:17px; font-weight:700;">입력 정보</h2>
+        <p class="sub" style="margin-top:8px;">
+          피부 타입: ${escapeHtml(skinType || "미입력")}<br/>
+          민감도: ${sensitivity}/10<br/>
+          알러지/회피 성분: ${escapeHtml(knownAllergies || avoidIngredients || "없음")}
+        </p>
+      </section>
+      <section class="card">
+        <h2 style="font-size:17px; font-weight:700;">피부 요약</h2>
+        <p class="sub" style="margin-top:8px;">${escapeHtml(result.skinProfile.summary)}</p>
+      </section>
+      <section class="card">
+        <h2 style="font-size:17px; font-weight:700;">추천 성분</h2>
+        <ul style="margin-top:10px;">
+          ${result.recommendedIngredients
+            .map((item) => `<li class="sub"><strong>${escapeHtml(item.name)}</strong>: ${escapeHtml(item.reason)}</li>`)
+            .join("")}
+        </ul>
+      </section>
+      <section class="card">
+        <h2 style="font-size:17px; font-weight:700;">회피 권장 성분</h2>
+        <ul style="margin-top:10px;">
+          ${result.avoidIngredients
+            .map((item) => `<li class="sub"><strong>${escapeHtml(item.name)}</strong>: ${escapeHtml(item.reason)}</li>`)
+            .join("")}
+        </ul>
+      </section>
+      ${imageHtml}
+      <p class="notice">${escapeHtml(result.disclaimer)}</p>
+    `;
+
+    const opened = openPrintReportWindow({
+      title: "AuraLab Skin Report",
+      bodyHtml: html,
+    });
+    if (!opened) {
+      setToast("리포트 창을 열 수 없습니다. 팝업 허용 후 다시 시도해주세요.");
+    }
+  };
+
   return (
     <WorkflowPage
       title="Skin Ingredient Prescription"
@@ -233,19 +302,44 @@ export function SkinIngredientPage() {
             <Card className="glass-card rounded-[1.4rem]">
               <CardContent className="space-y-4 p-5">
                 <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-slate-800">피부 정보 모드</p>
+                    <Button
+                      type="button"
+                      onClick={() => setUnknownMode((prev) => !prev)}
+                      variant="outline"
+                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        unknownMode
+                          ? "border-slate-900 bg-slate-900 text-white"
+                          : "border-slate-200 bg-white text-slate-700"
+                      }`}
+                    >
+                      잘 모르겠어요
+                    </Button>
+                  </div>
+                  {unknownMode ? (
+                    <p className="text-xs text-slate-500">
+                      현재 피부상태와 사진만으로 분석합니다. 피부타입/민감도/성분 입력은 비활성화됩니다.
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className={`space-y-2 ${unknownMode ? "opacity-45" : ""}`}>
                   <p className="text-sm font-semibold text-slate-800">피부 타입</p>
                   <div className="flex flex-wrap gap-2">
                     {skinTypes.map((type) => {
                       const active = skinType === type;
                       return (
-                        <button
+                        <Button
                           key={type}
                           type="button"
+                          disabled={unknownMode}
                           onClick={() => setSkinType(type)}
+                          variant="outline"
                           className={`rounded-full border px-3 py-1.5 text-xs ${active ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700"}`}
                         >
                           {type}
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
@@ -254,13 +348,13 @@ export function SkinIngredientPage() {
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-slate-800">민감도 (0~10)</label>
                   <div className="grid grid-cols-[1fr_80px] gap-3">
-                    <input
-                      type="range"
+                    <Slider
                       min={0}
                       max={10}
                       step={1}
-                      value={sensitivity}
-                      onChange={(e) => setSensitivity(Number(e.target.value))}
+                      value={[sensitivity]}
+                      disabled={unknownMode}
+                      onValueChange={(value: number[]) => setSensitivity(value[0] ?? 0)}
                       className="w-full accent-slate-800"
                     />
                     <Input
@@ -268,20 +362,23 @@ export function SkinIngredientPage() {
                       min={0}
                       max={10}
                       value={sensitivity}
+                      disabled={unknownMode}
                       onChange={(e) => setSensitivity(Number(e.target.value))}
                     />
                   </div>
                 </div>
 
-                <div className="space-y-2">
+                <div className={`space-y-2 ${unknownMode ? "opacity-45" : ""}`}>
                   <label className="text-sm font-semibold text-slate-800">알러지/피해야 할 성분</label>
                   <Input
                     value={knownAllergies}
+                    disabled={unknownMode}
                     onChange={(e) => setKnownAllergies(e.target.value)}
                     placeholder="예: 향료, 라놀린, 프로폴리스"
                   />
                   <Input
                     value={avoidIngredients}
+                    disabled={unknownMode}
                     onChange={(e) => setAvoidIngredients(e.target.value)}
                     placeholder="예: 레티놀 고농도, AHA 고농도"
                   />
@@ -292,13 +389,14 @@ export function SkinIngredientPage() {
                   <textarea
                     value={skinConditions}
                     onChange={(e) => setSkinConditions(e.target.value)}
-                    className="h-20 w-full rounded-xl border border-slate-200 bg-white/90 p-3 text-sm outline-none focus:border-slate-400"
+                    className="h-20 w-full resize-none rounded-xl border border-slate-200 bg-white/90 p-3 text-sm outline-none focus:border-slate-400"
                     placeholder="예: 최근 열감/당김 심함, 트러블 반복"
                   />
                   <textarea
                     value={concerns}
+                    disabled={unknownMode}
                     onChange={(e) => setConcerns(e.target.value)}
-                    className="h-20 w-full rounded-xl border border-slate-200 bg-white/90 p-3 text-sm outline-none focus:border-slate-400"
+                    className="h-20 w-full resize-none rounded-xl border border-slate-200 bg-white/90 p-3 text-sm outline-none focus:border-slate-400"
                     placeholder="예: 색소, 모공, 유수분 밸런스, 각질"
                   />
                 </div>
@@ -315,7 +413,7 @@ export function SkinIngredientPage() {
               <CardContent className="space-y-4 p-5">
                 <label
                   htmlFor="skin-images"
-                  className="glass-pane flex min-h-[132px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300/90 px-4 text-center transition-colors hover:border-slate-400"
+                  className="glass-pane flex min-h-[220px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300/90 px-4 text-center transition-colors hover:border-slate-400"
                 >
                   <p className="text-sm font-semibold text-slate-900">사진 업로드</p>
                   <p className="mt-1 text-xs text-slate-500">
@@ -342,14 +440,15 @@ export function SkinIngredientPage() {
                         className="group relative h-24 overflow-hidden rounded-lg border border-slate-200 bg-white"
                       >
                         <Image src={src} alt={`업로드 이미지 ${idx + 1}`} fill unoptimized className="object-cover" />
-                        <button
+                        <Button
                           type="button"
                           onClick={() => removeImageAt(idx)}
-                          className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-sm font-semibold text-white opacity-100 transition md:opacity-0 md:group-hover:opacity-100"
+                          variant="outline"
+                          className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full border-none bg-black/70 p-0 text-sm font-semibold text-white opacity-100 shadow-none transition hover:bg-black/75 md:opacity-0 md:group-hover:opacity-100"
                           aria-label={`이미지 ${idx + 1} 제거`}
                         >
                           ×
-                        </button>
+                        </Button>
                       </div>
                     ))}
                   </div>
@@ -377,6 +476,13 @@ export function SkinIngredientPage() {
                   </p>
                 ) : (
                   <>
+                    <Button
+                      type="button"
+                      onClick={handleDownloadReport}
+                      className="h-9 rounded-xl bg-slate-800 px-3 text-xs text-white hover:bg-slate-700"
+                    >
+                      결과 PDF 저장
+                    </Button>
                     {profile ? (
                       <div className="space-y-3">
                         <p className="text-sm text-slate-700">{profile.summary}</p>
@@ -384,7 +490,11 @@ export function SkinIngredientPage() {
                           {scoreItems.map((item) => (
                             <div key={item.key} className="rounded-xl border border-slate-200 bg-white/80 p-2">
                               <p className="text-xs text-slate-600">{item.key}</p>
-                              <Badge className={`mt-1 ${scoreTone(item.value)}`}>{item.value}점</Badge>
+                              <Badge
+                                className={`mt-1 px-2 py-0.5 text-[10px] font-semibold leading-tight ${scoreTone(item.value)}`}
+                              >
+                                {item.value}점
+                              </Badge>
                             </div>
                           ))}
                         </div>

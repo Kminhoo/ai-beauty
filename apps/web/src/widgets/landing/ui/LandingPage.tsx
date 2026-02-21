@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Badge, Card, CardContent } from "@ai-avatar/ui";
+import { Badge, Button, Card, CardContent } from "@ai-avatar/ui";
 import { LandingHeader } from "./LandingHeader";
 import {
   Sparkles,
@@ -122,10 +122,10 @@ export function LandingPage() {
               <Badge className="border-none bg-rose-500/10 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.2em] text-rose-500">
                 AuraLab AI Premium Beta
               </Badge>
-              <h1 className="text-4xl font-black leading-[1.15] tracking-tighter text-slate-950 sm:text-6xl">
-                얼굴 분석부터 시뮬레이션,
-                <br />
-                회복/성분/제품 매칭까지
+              <h1 className="text-3xl font-black leading-[1.2] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
+                <span className="block">얼굴 분석부터</span>
+                <span className="block">AI 시뮬레이션까지</span>
+                <span className="block">회복·성분·제품 매칭</span>
               </h1>
               <p className="max-w-xl text-base font-medium leading-relaxed text-slate-600 sm:text-xl">
                 AuraLab은 AI 성형 시뮬레이션을 시작으로 회복 체크, 피부 성분
@@ -260,11 +260,11 @@ export function LandingPage() {
           className="mt-24 rounded-[3rem] bg-rose-950 p-8 text-white sm:p-16"
         >
           <div className="mb-12 text-center">
-            <Badge className="bg-rose-500 text-white border-none mb-4">
+            <Badge className="mb-5 inline-flex items-center border-none bg-rose-500 px-3 py-1 text-xs font-bold tracking-wide text-white">
               Process
             </Badge>
             <h2 className="text-3xl font-black tracking-tight sm:text-4xl">
-              단 3단계면 충분합니다
+              단 4단계면 충분합니다
             </h2>
           </div>
           <div className="grid gap-12 md:grid-cols-3">
@@ -309,8 +309,8 @@ export function LandingPage() {
         </section>
 
         {/* TRUST & FAQ: 신뢰도 확보 */}
-        <section className="mt-24 grid gap-10 lg:grid-cols-2">
-          <Card className="rounded-[2.5rem] border-none bg-rose-50 p-4 sm:p-8">
+        <section className="mt-24 grid gap-10 lg:grid-cols-2 lg:items-start">
+          <Card className="self-start rounded-[2.5rem] border-none bg-rose-50 p-4 sm:p-8">
             <CardContent className="space-y-6">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-rose-500 shadow-sm">
                 <ShieldCheck className="h-6 w-6" />
@@ -349,7 +349,7 @@ export function LandingPage() {
                     key={faq.question}
                     className="overflow-hidden rounded-[1.5rem] border border-slate-100 bg-white shadow-sm transition-all duration-300 hover:border-rose-200"
                   >
-                    <button
+                    <Button
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() =>
@@ -357,7 +357,8 @@ export function LandingPage() {
                           prev === index ? null : index,
                         )
                       }
-                      className="flex w-full items-center justify-between p-5 text-left font-bold text-slate-800 outline-none"
+                      variant="outline"
+                      className="flex h-auto w-full items-center justify-between border-none bg-transparent p-5 text-left font-bold text-slate-800 shadow-none outline-none hover:bg-transparent"
                     >
                       {faq.question}
                       <ChevronRight
@@ -365,7 +366,7 @@ export function LandingPage() {
                           isOpen ? "rotate-90" : ""
                         }`}
                       />
-                    </button>
+                    </Button>
                     <div
                       className={`overflow-hidden px-5 transition-all duration-300 ease-out ${
                         isOpen ? "max-h-40 opacity-100" : "max-h-0 opacity-0"

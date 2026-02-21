@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
+import { Button } from "@ai-avatar/ui";
 
 const providers = [
   {
@@ -36,7 +37,7 @@ export function SocialLoginPanel({ callbackUrl = "/services" }: { callbackUrl?: 
   return (
     <div className="mt-5 space-y-3">
       {providers.map((provider) => (
-        <button
+        <Button
           key={provider.id}
           type="button"
           disabled={pendingProvider !== null}
@@ -59,7 +60,7 @@ export function SocialLoginPanel({ callbackUrl = "/services" }: { callbackUrl?: 
           {pendingProvider === provider.id ? (
             <span className="text-xs font-medium text-slate-600">연결 중...</span>
           ) : null}
-        </button>
+        </Button>
       ))}
 
       <p className="pt-1 text-center text-xs text-slate-500">

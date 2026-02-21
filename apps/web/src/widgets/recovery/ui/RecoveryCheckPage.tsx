@@ -5,8 +5,9 @@ import Image from "next/image";
 import { AlertTriangle, Camera, ClipboardList } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Badge, Button, Card, CardContent, Input } from "@ai-avatar/ui";
+import { Badge, Button, Card, CardContent, Input, Slider } from "@ai-avatar/ui";
 import { StepSection, WorkflowPage } from "@/widgets/shared/ui/WorkflowShell";
+import { escapeHtml, openPrintReportWindow } from "@/shared/client/report-pdf";
 
 type RiskLevel = "reassuring" | "caution" | "urgent";
 
@@ -203,6 +204,69 @@ export function RecoveryCheckPage() {
     }
   };
 
+  const handleDownloadReport = () => {
+    if (!result) return;
+    const dateText = new Date().toLocaleString("ko-KR");
+    const imageHtml =
+      images.length > 0
+        ? `<section class="card">
+            <h2 style="font-size:17px; font-weight:700; margin-bottom:10px;">입력 이미지</h2>
+            <div class="grid">
+              ${images
+                .slice(0, 3)
+                .map((src) => `<img src="${src}" alt="recovery input image" />`)
+                .join("")}
+            </div>
+          </section>`
+        : "";
+
+    const html = `
+      <div>
+        <p class="badge">AuraLab Recovery Report</p>
+        <h1 class="title" style="margin-top:8px;">회복 체크 결과 리포트</h1>
+        <p class="muted" style="margin-top:6px;">생성 시각: ${escapeHtml(dateText)}</p>
+      </div>
+      <section class="card">
+        <h2 style="font-size:17px; font-weight:700;">입력 정보</h2>
+        <p class="sub" style="margin-top:8px;">
+          시술/성형: ${escapeHtml(procedureType)}<br/>
+          경과 시간: ${escapeHtml(elapsedTimeText)}<br/>
+          통증 수치: ${painScore}/10<br/>
+          선택 증상: ${escapeHtml(symptoms.join(", ") || "없음")}
+        </p>
+      </section>
+      <section class="card">
+        <h2 style="font-size:17px; font-weight:700;">분석 결과</h2>
+        <p class="sub" style="margin-top:8px;">
+          위험도 분류: <strong>${escapeHtml(risk?.label ?? result.riskLevel)}</strong><br/>
+          ${escapeHtml(result.summary)}
+        </p>
+      </section>
+      <section class="card">
+        <h2 style="font-size:17px; font-weight:700;">권장 행동</h2>
+        <ul style="margin-top:10px;">
+          ${result.nextActions.map((item) => `<li class="sub">${escapeHtml(item)}</li>`).join("")}
+        </ul>
+      </section>
+      <section class="card">
+        <h2 style="font-size:17px; font-weight:700;">즉시 확인할 위험 신호</h2>
+        <ul style="margin-top:10px;">
+          ${result.redFlags.map((item) => `<li class="sub">${escapeHtml(item)}</li>`).join("")}
+        </ul>
+      </section>
+      ${imageHtml}
+      <p class="notice">${escapeHtml(result.disclaimer)}</p>
+    `;
+
+    const opened = openPrintReportWindow({
+      title: "AuraLab Recovery Report",
+      bodyHtml: html,
+    });
+    if (!opened) {
+      setToast("리포트 창을 열 수 없습니다. 팝업 허용 후 다시 시도해주세요.");
+    }
+  };
+
   return (
     <WorkflowPage
       title="Recovery Check"
@@ -241,13 +305,12 @@ export function RecoveryCheckPage() {
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-slate-800">주관적 통증 (0~10)</label>
                   <div className="grid grid-cols-[1fr_80px] gap-3">
-                    <input
-                      type="range"
+                    <Slider
                       min={0}
                       max={10}
                       step={1}
-                      value={painScore}
-                      onChange={(e) => setPainScore(Number(e.target.value))}
+                      value={[painScore]}
+                      onValueChange={(value: number[]) => setPainScore(value[0] ?? 0)}
                       className="w-full accent-slate-800"
                     />
                     <Input
@@ -266,14 +329,15 @@ export function RecoveryCheckPage() {
                     {symptomOptions.map((item) => {
                       const active = symptoms.includes(item);
                       return (
-                        <button
+                        <Button
                           key={item}
                           type="button"
                           onClick={() => toggleSymptom(item)}
+                          variant="outline"
                           className={`rounded-full border px-3 py-1.5 text-xs ${active ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700"}`}
                         >
                           {item}
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
@@ -284,7 +348,7 @@ export function RecoveryCheckPage() {
                   <textarea
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    className="h-24 w-full rounded-xl border border-slate-200 bg-white/90 p-3 text-sm outline-none focus:border-slate-400"
+                    className="h-24 w-full resize-none rounded-xl border border-slate-200 bg-white/90 p-3 text-sm outline-none focus:border-slate-400"
                     placeholder="예: 아침보다 저녁에 붓기가 심해짐, 열감 동반"
                   />
                 </div>
@@ -301,7 +365,7 @@ export function RecoveryCheckPage() {
               <CardContent className="space-y-4 p-5">
                 <label
                   htmlFor="recovery-images"
-                  className="glass-pane flex min-h-[132px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300/90 px-4 text-center transition-colors hover:border-slate-400"
+                  className="glass-pane flex min-h-[220px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300/90 px-4 text-center transition-colors hover:border-slate-400"
                 >
                   <p className="text-sm font-semibold text-slate-900">사진 업로드</p>
                   <p className="mt-1 text-xs text-slate-500">
@@ -336,26 +400,28 @@ export function RecoveryCheckPage() {
                             unoptimized
                             className="object-cover"
                           />
-                          <button
+                          <Button
                             type="button"
                             onClick={() => removeImageAt(idx)}
-                            className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-sm font-semibold text-white opacity-100 transition md:opacity-0 md:group-hover:opacity-100"
+                            variant="outline"
+                            className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full border-none bg-black/70 p-0 text-sm font-semibold text-white opacity-100 shadow-none transition hover:bg-black/75 md:opacity-0 md:group-hover:opacity-100"
                             aria-label={`이미지 ${idx + 1} 제거`}
                           >
                             ×
-                          </button>
+                          </Button>
                         </div>
                       ))}
                     </div>
                     <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white/80 px-3 py-2">
                       <p className="text-xs text-slate-600">선택된 이미지: {images.length}장</p>
-                      <button
+                      <Button
                         type="button"
                         onClick={() => setImages([])}
-                        className="text-xs font-medium text-slate-700 underline underline-offset-2"
+                        variant="outline"
+                        className="h-auto border-none bg-transparent p-0 text-xs font-medium text-slate-700 underline underline-offset-2 shadow-none hover:bg-transparent"
                       >
                         초기화
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ) : null}
@@ -386,7 +452,18 @@ export function RecoveryCheckPage() {
                   </p>
                 ) : (
                   <>
-                    <Badge className={risk?.className}>{risk?.label}</Badge>
+                    <Badge
+                      className={`px-2 py-0.5 text-[10px] font-semibold leading-tight whitespace-normal ${risk?.className ?? ""}`}
+                    >
+                      {risk?.label}
+                    </Badge>
+                    <Button
+                      type="button"
+                      onClick={handleDownloadReport}
+                      className="h-9 rounded-xl bg-slate-800 px-3 text-xs text-white hover:bg-slate-700"
+                    >
+                      결과 PDF 저장
+                    </Button>
                     <p className="text-sm text-slate-700">{result.summary}</p>
 
                     <section>

@@ -35,6 +35,16 @@ function extractProfileImage(profile?: Record<string, unknown>) {
   );
 }
 
+function extractDisplayName(profile?: Record<string, unknown>) {
+  return (
+    readStringByPath(profile, "name") ??
+    readStringByPath(profile, "response.name") ??
+    readStringByPath(profile, "response.nickname") ??
+    readStringByPath(profile, "properties.nickname") ??
+    readStringByPath(profile, "kakao_account.profile.nickname")
+  );
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: {
     strategy: "jwt",
@@ -73,12 +83,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           "string"
             ? ((profile as Record<string, unknown>).email as string)
             : undefined;
-        const name =
-          typeof (profile as Record<string, unknown> | undefined)?.name ===
-          "string"
-            ? ((profile as Record<string, unknown>).name as string)
-            : undefined;
         const profileRecord = profile as Record<string, unknown> | undefined;
+        const name = extractDisplayName(profileRecord);
         const profileImage = extractProfileImage(profileRecord);
 
         const response = await fetch(`${API_BASE_URL}/auth/social/exchange`, {

@@ -39,20 +39,22 @@ export function ResultPanel({
       <CardContent className="space-y-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex rounded-full border border-slate-200/80 bg-white/80 p-1">
-            <button
+            <Button
               type="button"
               onClick={() => setView("before")}
+              variant="outline"
               className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${view === "before" ? "bg-slate-900 text-white shadow-[0_10px_20px_-12px_rgba(15,23,42,0.8)]" : "text-slate-700 hover:bg-slate-100"}`}
             >
               원본
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => setView("after")}
+              variant="outline"
               className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${view === "after" ? "bg-slate-900 text-white shadow-[0_10px_20px_-12px_rgba(15,23,42,0.8)]" : "text-slate-700 hover:bg-slate-100"}`}
             >
               결과
-            </button>
+            </Button>
           </div>
           <Badge
             variant="outline"

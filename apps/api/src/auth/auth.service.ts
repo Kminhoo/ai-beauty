@@ -20,7 +20,7 @@ export class AuthService {
     const provider = this.toProviderEnum(input.provider);
     const providerUserId = input.providerUserId.trim();
     const email = input.email?.trim().toLowerCase();
-    const name = input.name?.trim() || null;
+    const name = this.pickDefaultName(input.name, email, provider, providerUserId);
     const profileImage = input.profileImage?.trim() || null;
 
     let account = await this.prisma.socialAccount.findUnique({
@@ -48,6 +48,11 @@ export class AuthService {
             name,
             profileImage,
           },
+        });
+      } else if (!user.name && name) {
+        user = await this.prisma.user.update({
+          where: { id: user.id },
+          data: { name },
         });
       }
 
@@ -78,7 +83,8 @@ export class AuthService {
         where: { id: account.userId },
         data: {
           email: email ?? account.user.email,
-          name: name ?? account.user.name,
+          // Keep user-customized names; only backfill if empty.
+          name: account.user.name ?? name,
           profileImage: profileImage ?? account.user.profileImage,
         },
       });
@@ -87,13 +93,14 @@ export class AuthService {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: account.userId },
     });
+    const resolvedName = user.name ?? name;
 
     const tokens = await this.issueTokenPair(user.id, user.email ?? undefined);
     return {
       user: {
         id: user.id,
         email: user.email,
-        name: user.name,
+        name: resolvedName,
         profileImage: user.profileImage,
       },
       ...tokens,
@@ -156,6 +163,110 @@ export class AuthService {
     });
 
     return { ok: true };
+  }
+
+  async updateUserName(userId: string, nextName: string) {
+    const id = userId?.trim();
+    const name = nextName?.trim();
+    if (!id) {
+      throw new BadRequestException("userId는 필수입니다.");
+    }
+    if (!name) {
+      throw new BadRequestException("name은 필수입니다.");
+    }
+    if (name.length < 2 || name.length > 30) {
+      throw new BadRequestException("name은 2~30자여야 합니다.");
+    }
+
+    return this.prisma.user.update({
+      where: { id },
+      data: { name },
+      select: {
+        id: true,
+        name: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  async getUserSummary(userId: string) {
+    if (!userId?.trim()) {
+      throw new BadRequestException("userId는 필수입니다.");
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        socialAccount: {
+          select: {
+            provider: true,
+            createdAt: true,
+            providerUserId: true,
+            name: true,
+            email: true,
+          },
+        },
+        skinProfile: {
+          select: {
+            createdAt: true,
+            updatedAt: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException("사용자를 찾을 수 없습니다.");
+    }
+
+    const recentAnalysisLogs = await this.prisma.analysisHistory
+      .findMany({
+        where: { userId: user.id },
+        select: {
+          id: true,
+          feature: true,
+          title: true,
+          summary: true,
+          meta: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: "desc" },
+        take: 5,
+      })
+      .catch(() => []);
+
+    const firstSocial = user.socialAccount[0];
+    const displayName =
+      user.name ??
+      firstSocial?.name ??
+      user.email?.split("@")[0] ??
+      firstSocial?.email?.split("@")[0] ??
+      (firstSocial
+        ? `${firstSocial.provider.toLowerCase()}_${firstSocial.providerUserId.slice(-6)}`
+        : "AuraLab User");
+
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      displayName,
+      profileImage: user.profileImage,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+      providers: user.socialAccount.map((account) => account.provider),
+      skinProfile: user.skinProfile
+        ? {
+            exists: true,
+            createdAt: user.skinProfile.createdAt,
+            updatedAt: user.skinProfile.updatedAt,
+          }
+        : {
+            exists: false,
+            createdAt: null,
+            updatedAt: null,
+          },
+      recentAnalysisLogs,
+    };
   }
 
   private toProviderEnum(provider: SocialProviderInput): SocialProvider {
@@ -242,5 +353,20 @@ export class AuthService {
       throw new BadRequestException(`${key} 환경변수가 설정되지 않았습니다.`);
     }
     return value;
+  }
+
+  private pickDefaultName(
+    rawName: string | undefined,
+    email: string | undefined,
+    provider: SocialProvider,
+    providerUserId: string,
+  ) {
+    const name = rawName?.trim();
+    if (name) return name;
+
+    const emailLocal = email?.split("@")[0]?.trim();
+    if (emailLocal) return emailLocal;
+
+    return `${provider.toLowerCase()}_${providerUserId.slice(-6)}`;
   }
 }

@@ -199,6 +199,7 @@ export function useServicesSimulator() {
     setGenerateError,
     setIsGenerating,
     setIsStoryDownloading,
+    resetAll,
   } = useServicesSimulatorStore();
   const [isAnalyzerReady, setIsAnalyzerReady] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -211,6 +212,22 @@ export function useServicesSimulator() {
   const animationFrameRef = useRef<number | null>(null);
   const dashOffsetRef = useRef(0);
   const animationStartRef = useRef(0);
+  const preserveOnUnmountRef = useRef(false);
+
+  const redirectToLogin = useCallback(() => {
+    preserveOnUnmountRef.current = true;
+    router.push("/login?callbackUrl=%2Fservices");
+  }, [router]);
+
+  useEffect(() => {
+    return () => {
+      if (preserveOnUnmountRef.current) {
+        return;
+      }
+      latestLandmarksRef.current = null;
+      resetAll();
+    };
+  }, [resetAll]);
 
   useEffect(() => {
     const currentUserId = session?.user?.id ?? null;
@@ -656,7 +673,7 @@ export function useServicesSimulator() {
   const handleGenerate = async () => {
     if (sessionStatus !== "authenticated") {
       setGenerateError("AI 이미지 생성은 로그인 후 이용할 수 있습니다.");
-      router.push("/login?callbackUrl=%2Fservices");
+      redirectToLogin();
       return;
     }
 
@@ -697,7 +714,7 @@ export function useServicesSimulator() {
 
       if (response.status === 401) {
         setGenerateError(payload.error ?? "로그인 후 이용할 수 있습니다.");
-        router.push("/login?callbackUrl=%2Fservices");
+        redirectToLogin();
         return;
       }
 

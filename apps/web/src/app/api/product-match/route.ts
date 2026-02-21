@@ -3,6 +3,7 @@ import { GoogleGenAI } from "@google/genai";
 import { auth } from "@/auth";
 import { getInternalApiHeaders } from "@/shared/server/internal-api";
 import { checkRateLimit, clientKeyFromRequest } from "@/shared/server/rate-limit";
+import { parseAndValidateDataUrl } from "@/shared/server/image-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,8 +12,10 @@ type ProductMatchBody = {
   barcode?: string;
   brand?: string;
   productName?: string;
+  productImage?: string;
 };
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:4000/api";
+const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 
 export async function POST(request: Request) {
   const session = await auth();
@@ -66,10 +69,21 @@ export async function POST(request: Request) {
     const barcode = (body.barcode ?? "").trim();
     const brand = (body.brand ?? "").trim();
     const productName = (body.productName ?? "").trim();
+    const productImageRaw = (body.productImage ?? "").trim();
 
-    if (!barcode && !(brand && productName)) {
+    if (!barcode && !(brand && productName) && !productImageRaw) {
       return NextResponse.json(
-        { error: "바코드 또는 브랜드+제품명을 입력해주세요." },
+        { error: "바코드, 브랜드+제품명, 제품 사진 중 하나를 입력해주세요." },
+        { status: 400 },
+      );
+    }
+
+    const productImage = productImageRaw
+      ? parseAndValidateDataUrl(productImageRaw, { maxBytes: MAX_IMAGE_BYTES })
+      : null;
+    if (productImageRaw && !productImage) {
+      return NextResponse.json(
+        { error: "제품 사진은 jpeg/png/webp 형식만 지원합니다." },
         { status: 400 },
       );
     }
@@ -84,7 +98,9 @@ export async function POST(request: Request) {
       "",
       `사용자 피부 분석 데이터(JSON): ${JSON.stringify(profilePayload?.payload ?? profilePayload)}`,
       `제품 입력: 바코드=${barcode || "없음"}, 브랜드=${brand || "없음"}, 제품명=${productName || "없음"}`,
+      `제품 이미지 제공 여부: ${productImage ? "있음" : "없음"}`,
       "",
+      "제품 이미지가 제공되면 라벨/패키지의 텍스트를 최대한 읽어 브랜드/제품명을 추정하고 매칭에 반영하세요.",
       "가능하면 제품의 공개된 일반 성분 특성을 추정해 설명하되, 불확실한 내용은 '추정'이라고 명시하세요.",
       "과장/확정적 의료표현은 피하고, 민감 피부 관점 주의점을 반드시 포함하세요.",
       "",
@@ -100,7 +116,24 @@ export async function POST(request: Request) {
 
     const response = await ai.models.generateContent({
       model,
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { text: prompt },
+            ...(productImage
+              ? [
+                  {
+                    inlineData: {
+                      mimeType: productImage.mimeType,
+                      data: productImage.data,
+                    },
+                  },
+                ]
+              : []),
+          ],
+        },
+      ],
       config: {
         responseMimeType: "application/json",
         responseJsonSchema: {
@@ -134,8 +167,35 @@ export async function POST(request: Request) {
       parsed.matchScore = Math.max(0, Math.min(100, Math.round(parsed.matchScore)));
     }
 
+    void fetch(`${API_BASE_URL}/analysis-history`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getInternalApiHeaders(),
+      },
+      body: JSON.stringify({
+        userId,
+        feature: "PRODUCT_MATCH",
+        title: "제품 매칭 점수",
+        summary:
+          typeof parsed.matchScore === "number"
+            ? `매칭 점수 ${parsed.matchScore}점`
+            : "매칭 분석 완료",
+        meta: {
+          barcode: barcode || null,
+          brand: brand || null,
+          productName: productName || null,
+          imageInput: Boolean(productImage),
+        },
+      }),
+      cache: "no-store",
+    }).catch(() => null);
+
     return NextResponse.json({ result: parsed });
   } catch (error) {
+    if (error instanceof Error && error.message.includes("이미지 용량 제한")) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     console.error("[product-match] failed", error);
     return NextResponse.json(
       {

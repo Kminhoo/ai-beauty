@@ -41,4 +41,7 @@ export type SimulatorResultSlice = {
   setIsStoryDownloading: (value: boolean) => void;
 };
 
-export type SimulatorStoreState = SimulatorEditorSlice & SimulatorResultSlice;
+export type SimulatorStoreState = SimulatorEditorSlice &
+  SimulatorResultSlice & {
+    resetAll: () => void;
+  };

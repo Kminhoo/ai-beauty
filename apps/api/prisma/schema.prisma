@@ -13,6 +13,13 @@ enum SocialProvider {
   KAKAO
 }
 
+enum AnalysisFeature {
+  SIMULATE
+  RECOVERY_CHECK
+  SKIN_INGREDIENT
+  PRODUCT_MATCH
+}
+
 model User {
   id            String          @id @default(cuid())
   email         String?         @unique
@@ -23,6 +30,7 @@ model User {
   socialAccount SocialAccount[]
   refreshTokens RefreshToken[]
   skinProfile   SkinProfile?
+  analysisLogs  AnalysisHistory[]
 }
 
 model SocialAccount {
@@ -59,4 +67,17 @@ model SkinProfile {
   payload   Json
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model AnalysisHistory {
+  id        String          @id @default(cuid())
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feature   AnalysisFeature
+  title     String
+  summary   String?
+  meta      Json?
+  createdAt DateTime        @default(now())
+
+  @@index([userId, createdAt])
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Badge, Button, Card, CardContent, Input } from "@ai-avatar/ui";
+import { Badge, Button, Card, CardContent, Input, Slider } from "@ai-avatar/ui";
 import type {
   ProcedureCategory,
   ProcedureCategoryId,
@@ -100,15 +100,12 @@ export function ProcedurePanel({
             </Badge>
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_88px] sm:items-center">
-            <input
-              type="range"
+            <Slider
               min={0}
               max={100}
               step={1}
-              value={selectedIntensity}
-              onChange={(event) =>
-                onChangeIntensity(Number(event.target.value))
-              }
+              value={[selectedIntensity]}
+              onValueChange={(value: number[]) => onChangeIntensity(value[0] ?? 0)}
               className="w-full accent-slate-700"
             />
             <Input

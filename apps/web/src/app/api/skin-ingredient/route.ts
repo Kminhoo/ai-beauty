@@ -16,11 +16,74 @@ type SkinIngredientBody = {
   skinConditions?: string;
   avoidIngredients?: string;
   concerns?: string;
+  unknownMode?: boolean;
+};
+
+type SkinHistoryMeta = {
+  skinSummary?: string | null;
+  hydration?: number | null;
+  sensitivity?: number | null;
+  pigmentation?: number | null;
+  sebum?: number | null;
+  barrier?: number | null;
+};
+
+type AnalysisHistoryItem = {
+  feature?: string;
+  createdAt?: string;
+  summary?: string | null;
+  meta?: SkinHistoryMeta | null;
 };
 
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:4000/api";
 
 const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
+
+function toFiniteNumber(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function toNonEmptyString(value: unknown) {
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
+function formatHistoryDate(value: string | undefined) {
+  if (!value) return "-";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "-";
+  return d.toISOString().slice(0, 10);
+}
+
+function buildSkinHistoryContext(logs: AnalysisHistoryItem[]) {
+  const skinLogs = logs
+    .filter((item) => item.feature === "SKIN_INGREDIENT")
+    .slice(0, 3);
+
+  if (skinLogs.length === 0) {
+    return ["- 이전 피부 분석 히스토리 없음"];
+  }
+
+  return skinLogs.map((item, index) => {
+    const meta = item.meta ?? {};
+    const summary = toNonEmptyString(meta.skinSummary) ?? toNonEmptyString(item.summary) ?? "요약 없음";
+    const hydration = toFiniteNumber(meta.hydration);
+    const sensitivity = toFiniteNumber(meta.sensitivity);
+    const pigmentation = toFiniteNumber(meta.pigmentation);
+    const sebum = toFiniteNumber(meta.sebum);
+    const barrier = toFiniteNumber(meta.barrier);
+    const scoreLine = [
+      hydration !== null ? `수분 ${Math.round(hydration)}` : null,
+      sensitivity !== null ? `민감 ${Math.round(sensitivity)}` : null,
+      pigmentation !== null ? `색소 ${Math.round(pigmentation)}` : null,
+      sebum !== null ? `유분 ${Math.round(sebum)}` : null,
+      barrier !== null ? `장벽 ${Math.round(barrier)}` : null,
+    ]
+      .filter((value): value is string => Boolean(value))
+      .join(" · ");
+
+    return `- ${index + 1}차 (${formatHistoryDate(item.createdAt)}): ${summary}${scoreLine ? ` | ${scoreLine}` : ""}`;
+  });
+}
 
 export async function POST(request: Request) {
   const session = await auth();
@@ -84,6 +147,21 @@ export async function POST(request: Request) {
 
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     const model = process.env.GEMINI_MODEL ?? "gemini-3-flash-preview";
+    const recentHistory = await fetch(
+      `${API_BASE_URL}/analysis-history/${userId}/recent?limit=10`,
+      {
+        method: "GET",
+        headers: getInternalApiHeaders(),
+        cache: "no-store",
+      },
+    )
+      .then(async (response) => {
+        if (!response.ok) return [];
+        const json = await response.json().catch(() => []);
+        return Array.isArray(json) ? (json as AnalysisHistoryItem[]) : [];
+      })
+      .catch(() => []);
+    const historyContextLines = buildSkinHistoryContext(recentHistory);
 
     const prompt = [
       "당신은 피부 상태 분석을 돕는 코스메틱 AI 어시스턴트입니다.",
@@ -96,6 +174,9 @@ export async function POST(request: Request) {
       `- 현재 피부상태/질환 메모: ${skinConditions || "없음"}`,
       `- 피하고 싶은 성분: ${avoidIngredients || "없음"}`,
       `- 고민 부위/증상: ${concerns || "없음"}`,
+      "",
+      "이전 피부 분석 히스토리(참고용):",
+      ...historyContextLines,
       "",
       "출력은 반드시 JSON만 사용하세요.",
       "필드:",
@@ -110,6 +191,8 @@ export async function POST(request: Request) {
       "- 알러지/과민 이력이 있으면 해당 성분군은 반드시 avoidIngredients에 포함",
       "- 자극 가능 성분은 사용 빈도/농도 주의문구를 반드시 명시",
       "- 급성 염증/상처 의심이면 피부과 진료 권고를 notes에 포함",
+      "- 이전 히스토리는 참고 정보이며, 최종 평가는 현재 업로드된 이미지 기반으로 판단",
+      "- 이전 대비 변화가 확인되면 summary 또는 notes에 간단히 반영",
     ].join("\n");
 
     const response = await ai.models.generateContent({
@@ -202,6 +285,49 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         userId,
         payload: parsed,
+      }),
+      cache: "no-store",
+    }).catch(() => null);
+
+    void fetch(`${API_BASE_URL}/analysis-history`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getInternalApiHeaders(),
+      },
+      body: JSON.stringify({
+        userId,
+        feature: "SKIN_INGREDIENT",
+        title: "피부 성분 분석",
+        summary:
+          (typeof parsed?.skinProfile?.summary === "string" && parsed.skinProfile.summary.trim()) ||
+          `수분 ${parsed?.skinProfile?.hydration ?? "-"} · 민감 ${parsed?.skinProfile?.sensitivity ?? "-"}`,
+        meta: {
+          skinSummary:
+            (typeof parsed?.skinProfile?.summary === "string" && parsed.skinProfile.summary.trim()) ||
+            null,
+          skinType: skinType || null,
+          unknownMode: body.unknownMode ?? false,
+          concerns: concerns || null,
+          knownAllergies: knownAllergies || null,
+          hydration: parsed?.skinProfile?.hydration ?? null,
+          sensitivity: parsed?.skinProfile?.sensitivity ?? null,
+          pigmentation: parsed?.skinProfile?.pigmentation ?? null,
+          sebum: parsed?.skinProfile?.sebum ?? null,
+          barrier: parsed?.skinProfile?.barrier ?? null,
+          recommendedIngredients: Array.isArray(parsed?.recommendedIngredients)
+            ? parsed.recommendedIngredients
+                .map((item: { name?: string }) => item?.name?.trim())
+                .filter((name: string | undefined): name is string => Boolean(name))
+                .slice(0, 7)
+            : [],
+          avoidIngredients: Array.isArray(parsed?.avoidIngredients)
+            ? parsed.avoidIngredients
+                .map((item: { name?: string }) => item?.name?.trim())
+                .filter((name: string | undefined): name is string => Boolean(name))
+                .slice(0, 6)
+            : [],
+        },
       }),
       cache: "no-store",
     }).catch(() => null);

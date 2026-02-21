@@ -1,6 +1,6 @@
 import type { ChangeEvent, RefObject } from "react";
 import Image, { type ImageLoader } from "next/image";
-import { Badge, Card, CardContent } from "@ai-avatar/ui";
+import { Badge, Button, Card, CardContent } from "@ai-avatar/ui";
 
 const passthroughLoader: ImageLoader = ({ src }) => src;
 
@@ -88,13 +88,14 @@ export function UploadPanel({
             {fileName ?? "선택된 파일 없음"}
           </div>
           {fileName ? (
-            <button
+            <Button
+              variant="outline"
               className="rounded-xl border border-slate-200 bg-white/90 px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-50"
               onClick={onClearFile}
               type="button"
             >
               파일 제거
-            </button>
+            </Button>
           ) : null}
         </div>
 
